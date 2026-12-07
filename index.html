@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进销存管理系统</title>
+<style>
+:root{
+  --blue:#0a6cff; --blue-d:#0758d0; --bg:#f2f4f7; --line:#e5e8ee;
+  --txt:#1f2329; --txt2:#646a73; --green:#18a058; --red:#e54d42; --orange:#f08c00;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);font-size:14px;height:100vh;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--txt)}
+
+/* 顶栏 */
+.topbar{height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 18px;position:relative;z-index:10}
+.logo{font-size:17px;font-weight:700;color:var(--blue);margin-right:24px;white-space:nowrap}
+.topbar .nav{display:flex;height:100%;gap:2px}
+.topbar .nav a{padding:0 18px;height:100%;display:flex;align-items:center;color:var(--txt2);text-decoration:none;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.topbar .nav a:hover{color:var(--blue)}
+.topbar .nav a.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+
+/* 主体 */
+.layout{display:flex;height:calc(100vh - 52px)}
+.side{width:180px;background:#fff;border-right:1px solid var(--line);padding:12px 0;overflow-y:auto;flex-shrink:0}
+.side .group{padding:6px 16px;font-size:12px;color:#9aa0a6;margin-top:8px}
+.side a{display:block;padding:9px 18px;color:var(--txt);text-decoration:none;cursor:pointer;border-left:3px solid transparent}
+.side a:hover{background:#f5f7fa}
+.side a.on{color:var(--blue);background:#eef4ff;border-left-color:var(--blue);font-weight:600}
+.main{flex:1;overflow:auto;padding:20px;background:var(--bg)}
+
+/* 页面 */
+.page{display:none}
+.page.on{display:block}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.page-title{font-size:18px;font-weight:700}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h3{font-size:14px;margin-bottom:12px;color:var(--txt)}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--txt);font-size:13px}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:13px}
+th{background:#f7f9fb;font-weight:600;white-space:nowrap}
+tr:hover td{background:#fafbfc}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}
+.tbl-wrap table{border:none}
+.tbl-wrap th{border-top:none}
+.tbl-wrap td{white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.link{color:var(--blue);cursor:pointer}
+.link.del{color:var(--red)}
+
+/* 表单 */
+.field{margin-bottom:14px}
+.field label{display:block;margin-bottom:6px;color:var(--txt2);font-size:13px}
+.field input,.field select,.field textarea{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#fff}
+.field textarea{height:auto;padding:8px 10px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow:auto;padding:40px 16px}
+.mask.on{display:flex}
+.dialog{background:#fff;border-radius:10px;min-width:520px;max-width:900px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.dialog.wide{max-width:1100px}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dialog-head .t{font-size:15px;font-weight:700}
+.dialog-head .x{cursor:pointer;font-size:20px;color:#9aa0a6;line-height:1}
+.dialog-body{padding:18px}
+.dialog-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+
+/* 单据明细行 */
+.bill-items td{padding:4px 6px}
+.bill-items input{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;padding:0 8px}
+.bill-total{display:flex;justify-content:flex-end;align-items:center;gap:20px;padding:12px 4px;font-size:14px}
+.bill-total b{color:var(--red);font-size:20px}
+
+/* 统计卡片 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+.stat .v{font-size:24px;font-weight:700;margin-bottom:4px}
+.stat .l{color:var(--txt2);font-size:12px}
+
+.empty{padding:40px;text-align:center;color:#9aa0a6}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px}
+.badge.blue{background:#eef4ff;color:var(--blue)}
+.badge.green{background:#e8f7ee;color:var(--green)}
+.badge.orange{background:#fff4e6;color:var(--orange)}
+.badge.gray{background:#f2f3f5;color:#646a73}
+.muted{color:#9aa0a6}
+.warn{color:var(--orange)}
+.goods-drop{position:absolute;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:300;max-height:280px;overflow:auto;display:none;min-width:260px}
+.gd-item{padding:8px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+.gd-item:hover,.gd-item.on{background:#eef4ff;color:var(--blue)}
+.bill-items input{width:100%;height:30px;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:13px}
+.bill-items input:focus{border-color:var(--blue);outline:none}
+.bill-items td{padding:3px 4px}
+.bill-items .num{background:#fafbfc}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">进销存管理系统</div>
+  <div class="nav" id="topnav"></div>
+</div>
+<div class="layout">
+  <div class="side" id="sidebar"></div>
+  <div class="main" id="main"></div>
+</div>
+<div class="goods-drop" id="goodsDropdown"></div>
+<div class="mask" id="mask"><div class="dialog" id="dialog"></div></div>
+
+<script>
+/* ============ 数据层 ============ */
+const DB = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : (d||[]); }catch(e){ return d||[]; } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)); },
+  id(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,6); },
+  today(){ return new Date().toISOString().slice(0,10); },
+  now(){ const d=new Date(); return d.toISOString().slice(0,10)+' '+d.toTimeString().slice(0,8); }
+};
+
+/* 初始化种子数据 */
+function seed(){
+  if(localStorage.getItem('jx_seeded')) return;
+  const wh = [{id:'wh1', name:'主仓库', note:'默认仓库'}];
+  const accts = [{id:'acc1', name:'现金', balance:0, initial:0}];
+  DB.set('jx_warehouses', wh);
+  DB.set('jx_accounts', accts);
+  DB.set('jx_goods', []);
+  DB.set('jx_partners', []);
+  DB.set('jx_stock', []);
+  DB.set('jx_bills', []);
+  DB.set('jx_payments', []);
+  DB.set('jx_adjusts', []);
+  localStorage.setItem('jx_seeded','1');
+}
+
+/* ============ 工具 ============ */
+function fmt(n){ return (isNaN(n)?0:n).toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function money(n){ return '¥'+fmt(n); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function byId(id){ const x = (DB.get('jx_goods')||[]).find(g=>g.id===id); return x; }
+function byPartner(id){ return (DB.get('jx_partners')||[]).find(p=>p.id===id); }
+function byWh(id){ return (DB.get('jx_warehouses')||[]).find(w=>w.id===id); }
+function categories(){
+  const c = DB.get('jx_categories');
+  if(c && c.length) return c;
+  const def = ['供应商','单位','批发客户','调货','零售'].map((n,i)=>({id:'cat'+i, name:n}));
+  DB.set('jx_categories', def);
+  return def;
+}
+function categoryName(id){ const c = categories().find(x=>x.id===id); return c?c.name:''; }
+function categoryManage(){
+  const cats = categories();
+  const rows = cats.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><span>${esc(c.name)}</span><span class="link del" onclick="delCategory('${c.id}')">删除</span></div>`).join('');
+  openDialog(`<div class="dialog-head"><span class="t">管理往来单位分类</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div style="display:flex;gap:8px;margin-bottom:12px"><input id="newCatName" placeholder="输入新分类名称" style="flex:1;height:34px;border:1px solid var(--line);border-radius:6px;padding:0 10px"><button class="btn primary" onclick="addCategory()">添加分类</button></div>
+    ${rows || '<div class="empty">暂无分类</div>'}
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">关闭</button></div>`);
+}
+function addCategory(){
+  const n = document.getElementById('newCatName').value.trim();
+  if(!n){ alert('请输入分类名称'); return; }
+  const list = categories();
+  if(list.find(c=>c.name===n)){ alert('分类已存在'); return; }
+  list.push({id:DB.id('cat'), name:n});
+  DB.set('jx_categories', list);
+  categoryManage();
+}
+function delCategory(id){
+  if(!confirm('删除该分类？分类下的往来单位会变为「未分类」')) return;
+  DB.set('jx_categories', categories().filter(c=>c.id!==id));
+  const ps = DB.get('jx_partners');
+  ps.forEach(p=>{ if(p.categoryId===id) p.categoryId=''; });
+  DB.set('jx_partners', ps);
+  categoryManage();
+}
+
+/* ============ 导航 ============ */
+const NAV = {
+  '销售': [
+    {name:'销售出库单', page:'saleBill'},
+    {name:'销售报表', page:'saleReport'},
+    {name:'收款单', page:'receive'},
+  ],
+  '采购': [
+    {name:'采购入库单', page:'purBill'},
+    {name:'采购报表', page:'purReport'},
+    {name:'付款单', page:'pay'},
+  ],
+  '库存': [
+    {name:'库存查询', page:'stockQuery'},
+    {name:'商品调价', page:'priceAdjust'},
+  ],
+  '财务': [
+    {name:'现金账户', page:'accounts'},
+    {name:'应收应付', page:'arap'},
+  ],
+  '单据': [
+    {name:'草稿单据', page:'draftList'},
+    {name:'历史单据', page:'historyList'},
+  ],
+  '基础资料': [
+    {name:'商品资料', page:'goods'},
+    {name:'往来单位', page:'partners'},
+    {name:'仓库资料', page:'warehouses'},
+  ],
+};
+let curGroup='销售', curPage='saleBill';
+
+function renderNav(){
+  const tn = document.getElementById('topnav');
+  tn.innerHTML = Object.keys(NAV).map(g=>`<a data-g="${g}" class="${g===curGroup?'on':''}">${g}</a>`).join('');
+  tn.querySelectorAll('a').forEach(a=>a.onclick=()=>{ curGroup=a.dataset.g; curPage=NAV[curGroup][0].page; renderNav(); renderSide(); renderPage(); });
+  renderSide();
+}
+function renderSide(){
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = `<div class="group">${curGroup}</div>` + NAV[curGroup].map(m=>`<a data-p="${m.page}" class="${m.page===curPage?'on':''}">${m.name}</a>`).join('');
+  sb.querySelectorAll('a').forEach(a=>a.onclick=()=>{ curPage=a.dataset.p; renderNav(); renderPage(); });
+}
+function renderPage(){
+  const main = document.getElementById('main');
+  const fn = PAGES[curPage];
+  main.innerHTML = fn ? fn() : '<div class="empty">建设中</div>';
+  if(curPage==='saleBill' || curPage==='purBill'){
+    const s = document.querySelector((curPage==='saleBill'?'#saleItems':'#purItems')+' input.goods-cell');
+    if(s) s.focus();
+  }
+}
+
+/* ============ 通用弹窗 ============ */
+function openDialog(html, wide){
+  const mask=document.getElementById('mask'), dlg=document.getElementById('dialog');
+  dlg.className='dialog'+(wide?' wide':'');
+  dlg.innerHTML = html;
+  mask.classList.add('on');
+  mask.onclick = e=>{ if(e.target===mask) closeDialog(); };
+}
+function closeDialog(){ document.getElementById('mask').classList.remove('on'); }
+
+/* ============ 页面：商品资料 ============ */
+function goodsForm(g){
+  g = g || {};
+  openDialog(`<div class="dialog-head"><span class="t">${g.id?'编辑':'新增'}商品</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div class="grid2">
+      <div class="field"><label>商品编码</label><input id="f_code" value="${esc(g.code)}"></div>
+      <div class="field"><label>商品名称 *</label><input id="f_name" value="${esc(g.name)}"></div>
+      <div class="field"><label>规格</label><input id="f_spec" value="${esc(g.spec)}"></div>
+      <div class="field"><label>单位</label><input id="f_unit" value="${esc(g.unit||'个')}"></div>
+      <div class="field"><label>分类</label><input id="f_category" value="${esc(g.category)}"></div>
+      <div class="field"><label>品牌</label><input id="f_brand" value="${esc(g.brand)}"></div>
+      <div class="field"><label>条码</label><input id="f_barcode" value="${esc(g.barcode)}"></div>
+      <div class="field"><label>进货价</label><input id="f_pp" type="number" step="0.01" value="${g.purchasePrice||''}"></div>
+      <div class="field"><label>零售价 *</label><input id="f_sp" type="number" step="0.01" value="${g.salePrice||''}"></div>
+      <div class="field"><label>批发价</label><input id="f_wp" type="number" step="0.01" value="${g.wholesalePrice||''}"></div>
+    </div>
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">取消</button><button class="btn primary" onclick="saveGoods('${g.id||''}')">保存</button></div>`);
+}
+function saveGoods(id){
+  const name=document.getElementById('f_name').value.trim();
+  const sp=parseFloat(document.getElementById('f_sp').value);
+  if(!name){ alert('请填写商品名称'); return; }
+  if(isNaN(sp)){ alert('请填写售价'); return; }
+  const data={code:document.getElementById('f_code').value.trim(), name, spec:document.getElementById('f_spec').value.trim(),
+    unit:document.getElementById('f_unit').value.trim()||'个', category:document.getElementById('f_category').value.trim(),
+    brand:document.getElementById('f_brand').value.trim(), barcode:document.getElementById('f_barcode').value.trim(),
+    purchasePrice:parseFloat(document.getElementById('f_pp').value)||0, salePrice:sp,
+    wholesalePrice:parseFloat(document.getElementById('f_wp').value)||0};
+  let list=DB.get('jx_goods');
+  if(id){ const i=list.findIndex(g=>g.id===id); if(i>=0){ list[i]={...list[i],...data}; } }
+  else { data.id=DB.id('g'); list.push(data); }
+  DB.set('jx_goods', list); closeDialog(); renderPage();
+}
+function delGoods(id){
+  if(!confirm('确定删除该商品？')) return;
+  DB.set('jx_goods', DB.get('jx_goods').filter(g=>g.id!==id));
+  renderPage();
+}
+
+/* ============ 页面：往来单位 ============ */
+function partnerForm(p){
+  p = p || {};
+  const typeSel = ['客户','供应商','客户/供应商'].map((t,i)=>`<option value="${i}" ${p.type===i?'selected':''}>${t}</option>`).join('');
+  const catSel = categories().map(c=>`<option value="${c.id}" ${p.categoryId===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  openDialog(`<div class="dialog-head"><span class="t">${p.id?'编辑':'新增'}往来单位</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div class="grid2">
+      <div class="field"><label>编码</label><input id="f_code" value="${esc(p.code)}"></div>
+      <div class="field"><label>名称 *</label><input id="f_name" value="${esc(p.name)}"></div>
+      <div class="field"><label>类型</label><select id="f_type">${typeSel}</select></div>
+      <div class="field"><label>分类 <span class="link" style="float:right;font-size:12px" onclick="categoryManage()">管理分类</span></label><select id="f_cat">${catSel}</select></div>
+      <div class="field"><label>联系人</label><input id="f_contact" value="${esc(p.contact)}"></div>
+      <div class="field"><label>电话</label><input id="f_phone" value="${esc(p.phone)}"></div>
+      <div class="field"><label>预存余额</label><input id="f_prepaid" type="number" step="0.01" value="${p.prepaid||0}"></div>
+    </div>
+    <div class="field"><label>地址</label><input id="f_addr" value="${esc(p.address)}"></div>
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">取消</button><button class="btn primary" onclick="savePartner('${p.id||''}')">保存</button></div>`);
+}
+function savePartner(id){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){ alert('请填写名称'); return; }
+  const data={code:document.getElementById('f_code').value.trim(), name, type:parseInt(document.getElementById('f_type').value),
+    categoryId:document.getElementById('f_cat').value,
+    contact:document.getElementById('f_contact').value.trim(), phone:document.getElementById('f_phone').value.trim(),
+    address:document.getElementById('f_addr').value.trim(), prepaid:parseFloat(document.getElementById('f_prepaid').value)||0,
+    receivable:0, payable:0};
+  let list=DB.get('jx_partners');
+  if(id){ const i=list.findIndex(p=>p.id===id); if(i>=0){ data.receivable=list[i].receivable||0; data.payable=list[i].payable||0; list[i]={...list[i],...data}; } }
+  else { data.id=DB.id('p'); list.push(data); }
+  DB.set('jx_partners', list); closeDialog(); renderPage();
+}
+function delPartner(id){
+  if(!confirm('确定删除该往来单位？')) return;
+  DB.set('jx_partners', DB.get('jx_partners').filter(p=>p.id!==id));
+  renderPage();
+}
+
+/* ============ 页面：仓库资料 ============ */
+function whForm(w){
+  w = w || {};
+  openDialog(`<div class="dialog-head"><span class="t">${w.id?'编辑':'新增'}仓库</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div class="field"><label>仓库名称 *</label><input id="f_name" value="${esc(w.name)}"></div>
+    <div class="field"><label>备注</label><input id="f_note" value="${esc(w.note)}"></div>
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">取消</button><button class="btn primary" onclick="saveWh('${w.id||''}')">保存</button></div>`);
+}
+function saveWh(id){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){ alert('请填写仓库名称'); return; }
+  let list=DB.get('jx_warehouses');
+  if(id){ const i=list.findIndex(w=>w.id===id); if(i>=0) list[i]={...list[i],name,note:document.getElementById('f_note').value.trim()}; }
+  else list.push({id:DB.id('w'), name, note:document.getElementById('f_note').value.trim()});
+  DB.set('jx_warehouses', list); closeDialog(); renderPage();
+}
+function delWh(id){
+  if(!confirm('确定删除该仓库？')) return;
+  DB.set('jx_warehouses', DB.get('jx_warehouses').filter(w=>w.id!==id));
+  renderPage();
+}
+
+/* ============ 库存工具 ============ */
+function stockOf(goodsId, whId){
+  const s = DB.get('jx_stock').find(x=>x.goodsId===goodsId && x.warehouseId===whId);
+  return s ? s.qty : 0;
+}
+function setStock(goodsId, whId, qty){
+  const list = DB.get('jx_stock');
+  const i = list.findIndex(x=>x.goodsId===goodsId && x.warehouseId===whId);
+  if(i>=0){ if(qty<=0) list.splice(i,1); else list[i].qty=qty; }
+  else if(qty>0) list.push({goodsId, warehouseId:whId, qty});
+  DB.set('jx_stock', list);
+}
+function changeStock(goodsId, whId, delta){ setStock(goodsId, whId, stockOf(goodsId, whId)+delta); }
+function totalStock(goodsId){ return DB.get('jx_stock').filter(x=>x.goodsId===goodsId).reduce((s,x)=>s+x.qty,0); }
+function changeReceivable(pid, delta){
+  const list = DB.get('jx_partners'); const i = list.findIndex(p=>p.id===pid);
+  if(i>=0){ list[i].receivable = (list[i].receivable||0) + delta; DB.set('jx_partners', list); }
+}
+function changePayable(pid, delta){
+  const list = DB.get('jx_partners'); const i = list.findIndex(p=>p.id===pid);
+  if(i>=0){ list[i].payable = (list[i].payable||0) + delta; DB.set('jx_partners', list); }
+}
+function changeAccount(accId, delta){
+  const list = DB.get('jx_accounts'); const i = list.findIndex(a=>a.id===accId);
+  if(i>=0){ list[i].balance = (list[i].balance||0) + delta; DB.set('jx_accounts', list); }
+}
+function genBillNo(type){
+  const d = DB.today().replace(/-/g,'');
+  const prefix = type==='sale' ? 'XS' : 'CG';
+  const n = DB.get('jx_bills').filter(b=>b.billType===type).length + 1;
+  return prefix + d + String(n).padStart(3,'0');
+}
+function goodsOptions(sel){
+  return DB.get('jx_goods').map(g=>`<option value="${g.id}" ${g.id===sel?'selected':''}>${esc(g.code)} ${esc(g.name)}</option>`).join('');
+}
+function partnerOptions(sel, types){
+  const ps = DB.get('jx_partners').filter(p=>types==null || types.includes(p.type));
+  return '<option value="">请选择</option>' + ps.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+}
+function whOptions(sel){
+  return DB.get('jx_warehouses').map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${esc(w.name)}</option>`).join('');
+}
+
+/* ============ 销售出库单 ============ */
+let bill = null;
+function newSaleBill(){
+  const ws = DB.get('jx_warehouses');
+  return {billNo:genBillNo('sale'), date:DB.today(), partnerId:'', whId:ws[0].id,
+    accountId:'', ssmoney:0, freight:0, discount:0, priceType:'retail', summary:'', note:'', sendman:'', sendtype:'', operator:'', dept:'',
+    items:[{goodsId:'', qty:1, price:0, discount:0, gift:false, note:''}]};
+}
+function saleBillPage(){
+  const gs = DB.get('jx_goods'), ps = DB.get('jx_partners').filter(p=>p.type!==1), ws = DB.get('jx_warehouses');
+  if(!gs.length || !ps.length || !ws.length){
+    let hint = [];
+    if(!gs.length) hint.push('商品资料');
+    if(!ps.length) hint.push('客户（往来单位里类型选客户）');
+    if(!ws.length) hint.push('仓库');
+    return page_head('销售出库单','') + `<div class="empty">请先在「基础资料」里添加：${hint.join('、')}</div>`;
+  }
+  if(!bill){ bill = newSaleBill(); }
+  const accs = DB.get('jx_accounts');
+  const cp = byPartner(bill.partnerId);
+  return page_head('销售出库单','') +
+  `<div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 150px);overflow:hidden">
+    <div style="display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:150px"><label>单据编号</label><input value="${esc(bill.billNo)}" disabled></div>
+      <div class="field" style="flex:1;min-width:150px"><label>单据日期 *</label><input type="date" value="${bill.date}" onchange="bill.date=this.value"></div>
+      <div class="field" style="flex:2;min-width:200px"><label>客户 *</label><select onchange="bill.partnerId=this.value;refreshSaleClient()">${partnerOptions(bill.partnerId, [0,2])}</select></div>
+      <div class="field"><button class="btn" id="toggleDetailBtn" onclick="toggleDetailFields()">展开详情 ▾</button></div>
+    </div>
+    <div id="detailFields" style="display:none">
+      <div class="grid3" style="grid-template-columns:repeat(4,1fr);gap:0 16px;margin-top:6px">
+        <div class="field"><label>价格体系</label><select onchange="bill.priceType=this.value">${priceTypeOptions(bill.priceType)}</select></div>
+        <div class="field"><label>仓库</label><select onchange="bill.whId=this.value;renderSaleItems()">${whOptions(bill.whId)}</select></div>
+        <div class="field"><label>联系人</label><input id="s_contact" value="${esc(cp?.contact||'')}" disabled></div>
+        <div class="field"><label>联系电话</label><input id="s_phone" value="${esc(cp?.phone||'')}" disabled></div>
+        <div class="field"><label>当前应收</label><input id="s_ar" value="${cp?money(cp.receivable||0):''}" disabled></div>
+        <div class="field"><label>当前预存</label><input id="s_pr" value="${cp?money(cp.prepaid||0):''}" disabled></div>
+        <div class="field"><label>结算账户</label><select onchange="bill.accountId=this.value">${accs.map(a=>`<option value="${a.id}" ${a.id===bill.accountId?'selected':''}>${esc(a.name)}（余额${fmt(a.balance||0)}）</option>`).join('')}</select></div>
+        <div class="field"><label>实收金额（现结）</label><input type="number" min="0" step="0.01" value="${bill.ssmoney}" onchange="bill.ssmoney=parseFloat(this.value)||0"></div>
+        <div class="field"><label>运费</label><input type="number" min="0" step="0.01" value="${bill.freight}" onchange="bill.freight=parseFloat(this.value)||0"></div>
+        <div class="field"><label>整单折扣%</label><input type="number" min="0" max="100" step="0.1" value="${bill.discount}" onchange="bill.discount=parseFloat(this.value)||0;renderSaleItems()"></div>
+        <div class="field"><label>单据摘要</label><input value="${esc(bill.summary)}" onchange="bill.summary=this.value"></div>
+        <div class="field"><label>发货人</label><input value="${esc(bill.sendman)}" onchange="bill.sendman=this.value"></div>
+        <div class="field"><label>单据备注</label><input value="${esc(bill.note)}" onchange="bill.note=this.value"></div>
+        <div class="field"><label>运输方式</label><input value="${esc(bill.sendtype)}" onchange="bill.sendtype=this.value"></div>
+      </div>
+    </div>
+    <div style="flex:1;overflow:auto;min-height:0;margin-top:8px"><div id="saleItems">${saleDetailHtml()}</div></div>
+    <div style="display:flex;gap:16px;margin-top:12px;align-items:flex-end">
+      <div class="field" style="flex:1;max-width:180px"><label>经手人</label><input value="${esc(bill.operator)}" onchange="bill.operator=this.value"></div>
+      <div class="field" style="flex:1;max-width:180px"><label>部门</label><input value="${esc(bill.dept)}" onchange="bill.dept=this.value"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="printBill()">打印</button>
+      <button class="btn" onclick="addSaleRow()">+ 添加商品</button>
+      <button class="btn" onclick="saveBill('draft')">保存草稿</button>
+      <button class="btn primary" onclick="saveBill('done')">审核开单</button>
+    </div>
+  </div>`;
+}
+function findGoods(v){
+  const gs = DB.get('jx_goods');
+  return gs.find(x=>x.barcode && x.barcode===v) || gs.find(x=>x.code && x.code===v) || gs.find(x=>x.name===v) || gs.find(x=>x.name && x.name.includes(v));
+}
+function rowUnitPrice(it){ return (it.price||0) * (1 - (it.discount||0)/100); }
+function rowAmount(it){ return it.gift ? 0 : rowUnitPrice(it) * (it.qty||0); }
+function hideGoodsDropdown(){ const d=document.getElementById('goodsDropdown'); if(d) d.style.display='none'; }
+function curBill(){ return curPage==='purBill' ? purBill : bill; }
+function goodsSearch(i, el){
+  const v=(el.value||'').trim().toLowerCase();
+  const dd=document.getElementById('goodsDropdown');
+  if(!dd) return;
+  if(!v){ dd.style.display='none'; return; }
+  const matches = DB.get('jx_goods').filter(g=>
+    (g.name||'').toLowerCase().includes(v) || (g.code||'').toLowerCase().includes(v) ||
+    (g.spec||'').toLowerCase().includes(v) || (g.barcode||'').toLowerCase().includes(v)
+  ).slice(0,10);
+  dd.innerHTML = matches.length
+    ? matches.map(g=>`<div class="gd-item" data-gid="${g.id}" onmousedown="pickGoods(${i},'${g.id}')">${esc(g.code||'')} ${esc(g.name)} <span class="muted">${esc(g.spec||'')}</span></div>`).join('')
+    : '<div class="gd-item muted">无匹配商品</div>';
+  const rect = el.getBoundingClientRect();
+  dd.style.top = (rect.bottom + 2 + window.scrollY) + 'px';
+  dd.style.left = rect.left + 'px';
+  dd.style.display='block';
+}
+function historyPrice(partnerId, goodsId){
+  const bs = DB.get('jx_bills').filter(b=>b.billType==='sale' && b.status==='done' && b.partnerId===partnerId);
+  bs.sort((a,b)=>(b.createTime||'').localeCompare(a.createTime||''));
+  for(const b of bs){
+    const it = b.items.find(x=>x.goodsId===goodsId);
+    if(it) return it.price;
+  }
+  return 0;
+}
+function priceTypeOptions(sel){
+  const opts = [['retail','零售价'],['wholesale','批发价'],['purchase','进货价'],['custom','客户历史价']];
+  return opts.map(([v,n])=>`<option value="${v}" ${v===sel?'selected':''}>${n}</option>`).join('');
+}
+function goodsPrice(g, isPur){
+  if(isPur) return g.purchasePrice||0;
+  const pt = (bill && bill.priceType) || 'retail';
+  if(pt==='wholesale') return g.wholesalePrice||0;
+  if(pt==='purchase') return g.purchasePrice||0;
+  if(pt==='custom') return historyPrice(bill.partnerId, g.id);
+  return g.salePrice||0;
+}
+function pickGoods(i, gid){
+  const isPur = curPage==='purBill';
+  const b = isPur ? purBill : bill;
+  const g = byId(gid);
+  if(!g || !b) return;
+  hideGoodsDropdown();
+  const dupIdx = b.items.findIndex((it,idx)=>idx!==i && it.goodsId===gid);
+  if(dupIdx>=0){
+    if(confirm('商品「'+g.name+'」已经在明细里了。\n\n点「确定」= 累加数量到已有的那一行\n点「取消」= 另外新增一行')){
+      b.items[dupIdx].qty = (b.items[dupIdx].qty||0) + 1;
+      if(!b.items[i].qty || b.items[i].qty===1 && !b.items[i].goodsId) b.items.splice(i,1);
+    } else {
+      b.items[i].goodsId = gid;
+      b.items[i].price = goodsPrice(g, isPur);
+    }
+  } else {
+    b.items[i].goodsId = gid;
+    b.items[i].price = isPur ? (g.purchasePrice||0) : (g.salePrice||0);
+  }
+  if(isPur) renderPurItems(); else renderSaleItems();
+  const targetRow = dupIdx>=0 && b.items[dupIdx] && b.items[dupIdx].goodsId===gid ? dupIdx : i;
+  setTimeout(()=>{
+    const tr = document.querySelector((isPur?'#purItems':'#saleItems')+' tr[data-row="'+targetRow+'"]');
+    if(tr){ const q=tr.querySelector('input[data-f="qty"]'); if(q){ q.focus(); q.select(); } }
+  },0);
+}
+function goodsCellKeydown(e, i, el){
+  if(e.isComposing || e.keyCode===229) return;
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const dd=document.getElementById('goodsDropdown');
+    const first = dd && dd.style.display!=='none' ? dd.querySelector('.gd-item[data-gid]') : null;
+    if(first){ pickGoods(i, first.getAttribute('data-gid')); }
+    else { const tr=el.closest('tr'); const q=tr.querySelector('input[data-f="qty"]'); if(q){ q.focus(); q.select(); } }
+  } else if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+    const dd=document.getElementById('goodsDropdown');
+    if(!dd || dd.style.display==='none') return;
+    e.preventDefault();
+    const items=Array.from(dd.querySelectorAll('.gd-item[data-gid]'));
+    if(!items.length) return;
+    let idx=items.findIndex(x=>x.classList.contains('on'));
+    idx = e.key==='ArrowDown' ? (idx+1)%items.length : (idx-1+items.length)%items.length;
+    items.forEach(x=>x.classList.remove('on'));
+    items[idx].classList.add('on');
+    items[idx].scrollIntoView({block:'nearest'});
+  }
+}
+function cellKeydown(e, el){
+  if(e.isComposing || e.keyCode===229) return;
+  if(e.key!=='Enter') return;
+  e.preventDefault();
+  const tr = el.closest('tr');
+  const next = tr.nextElementSibling;
+  if(next){ const g=next.querySelector('input.goods-cell'); if(g) g.focus(); }
+  else {
+    if(curPage==='purBill') addPurRow(); else addSaleRow();
+    setTimeout(()=>{ const last=document.querySelector((curPage==='purBill'?'#purItems':'#saleItems')+' tr:last-child input.goods-cell'); if(last) last.focus(); },0);
+  }
+}
+function updateRow(i){
+  const b = curBill();
+  const it = b.items[i]; if(!it) return;
+  const up=document.getElementById('up-'+i), amt=document.getElementById('amt-'+i);
+  if(up) up.textContent = fmt(rowUnitPrice(it));
+  if(amt) amt.textContent = fmt(rowAmount(it));
+  updateBillTotals();
+}
+function updateBillTotals(){
+  const isPur = curPage==='purBill';
+  const b = curBill();
+  const total = b.items.reduce((s,it)=>s+rowAmount(it),0);
+  const qty = b.items.reduce((s,it)=>s+it.qty,0);
+  const after = isPur ? total : (total*(1-(b.discount||0)/100)+(b.freight||0));
+  const q=document.getElementById('billTotalQty'), t=document.getElementById('billTotal'), a=document.getElementById('billAfter');
+  if(q) q.textContent = fmt(qty);
+  if(t) t.textContent = money(total);
+  if(a) a.textContent = money(after);
+}
+function toggleDetailFields(){
+  const d = document.getElementById('detailFields');
+  const b = document.getElementById('toggleDetailBtn');
+  if(!d) return;
+  if(d.style.display==='none'){ d.style.display='block'; if(b) b.textContent='收起详情 ▴'; }
+  else { d.style.display='none'; if(b) b.textContent='展开详情 ▾'; }
+}
+function printBill(){
+  const isPur = curPage==='purBill';
+  const b = isPur ? purBill : bill;
+  if(!b) return;
+  if(!b.partnerId){ alert('请先选择'+(isPur?'供应商':'客户')); return; }
+  if(!b.items || !b.items.length){ alert('还没有商品明细'); return; }
+  const p = byPartner(b.partnerId);
+  const total = b.items.reduce((s,it)=>s+rowAmount(it),0);
+  const after = isPur ? total : total*(1-(b.discount||0)/100)+(b.freight||0);
+  const totalQty = b.items.reduce((s,it)=>s+it.qty,0);
+  const rows = b.items.map(it=>{
+    const g = byId(it.goodsId);
+    return `<tr><td>${esc(g?g.name:'')}</td><td>${esc(g?g.spec:'')}</td><td class="c">${fmt(it.qty)}</td><td class="c">${fmt(it.price)}</td><td class="c">${fmt(it.discount||0)}</td><td class="c">${fmt(rowAmount(it))}</td></tr>`;
+  }).join('');
+  const title = isPur?'采购入库单':'销售出库单';
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title>
+  <style>
+    body{font-family:"SimSun","Songti SC",serif;font-size:13px;margin:24px;color:#000}
+    h2{text-align:center;margin:0 0 2px;font-size:20px}
+    .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0 6px;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin-top:6px}
+    th,td{border:1px solid #000;padding:5px 8px;font-size:13px}
+    th{background:#f0f0f0}
+    .c{text-align:right}
+    .total{text-align:right;margin-top:10px;font-size:14px}
+    .total b{font-size:20px}
+    .sign{display:flex;justify-content:space-between;margin-top:36px;font-size:13px}
+    .btns{text-align:center;margin-top:24px}
+    .btns button{font-size:14px;padding:8px 20px;margin:0 8px}
+    @media print{.btns{display:none}}
+  </style></head><body>
+  <h2>${title}</h2>
+  <div class="meta">
+    <span>单号：${esc(b.billNo)}</span>
+    <span>日期：${esc(b.date)}</span>
+    <span>${isPur?'供应商':'客户'}：${esc(p?p.name:'')}</span>
+    <span>仓库：${esc(byWh(b.warehouseId)?.name||'')}</span>
+    <span>经手人：${esc(b.operator)}</span>
+  </div>
+  <table><thead><tr><th>商品</th><th>规格</th><th>数量</th><th>单价</th><th>折扣%</th><th>金额</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  <div class="total">合计数量：${fmt(totalQty)}　合计金额：<b>￥${fmt(after)}</b></div>
+  <div class="meta" style="margin-top:6px"><span>备注：${esc(b.note)}</span></div>
+  <div class="sign"><span>制单人：${esc(b.operator)}</span><span>${isPur?'送货人':'收货人'}签字：____________</span></div>
+  <div class="btns"><button onclick="window.print()">打印</button><button onclick="window.close()">关闭</button></div>
+  </body></html>`;
+  const w = window.open('', '_blank', 'width=820,height=680');
+  if(!w){ alert('浏览器拦截了弹出窗口，请允许本页面弹窗后重试'); return; }
+  w.document.write(html);
+  w.document.close();
+}
+function saleDetailHtml(){
+  const rows = (bill.items||[]).map((it,i)=>{
+    const g = byId(it.goodsId);
+    const stock = stockOf(it.goodsId, bill.whId);
+    return `<tr data-row="${i}">
+      <td><input class="goods-cell" data-i="${i}" value="${esc(g?g.name:'')}" placeholder="名称/编码/型号/条码" autocomplete="off" oninput="goodsSearch(${i},this)" onfocus="goodsSearch(${i},this)" onkeydown="goodsCellKeydown(event,${i},this)" onblur="setTimeout(hideGoodsDropdown,150)"></td>
+      <td class="num muted">${stock}</td>
+      <td><input type="number" min="0" step="1" data-f="qty" value="${it.qty}" oninput="rowChange(${i},'qty',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><input type="number" min="0" step="0.01" data-f="price" value="${it.price}" oninput="rowChange(${i},'price',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><input type="number" min="0" max="100" step="0.1" data-f="discount" value="${it.discount||0}" oninput="rowChange(${i},'discount',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td class="num" id="up-${i}">${fmt(rowUnitPrice(it))}</td>
+      <td class="num" id="amt-${i}">${fmt(rowAmount(it))}</td>
+      <td style="text-align:center"><input type="checkbox" ${it.gift?'checked':''} onchange="rowChange(${i},'gift',this.checked)"></td>
+      <td><input type="text" data-f="note" value="${esc(it.note||'')}" placeholder="备注" oninput="rowChange(${i},'note',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><button class="btn sm danger" onclick="delSaleRow(${i})">删</button></td>
+    </tr>`;
+  }).join('');
+  const total = (bill.items||[]).reduce((s,it)=>s+rowAmount(it),0);
+  const after = total*(1-(bill.discount||0)/100)+(bill.freight||0);
+  const totalQty = (bill.items||[]).reduce((s,it)=>s+it.qty,0);
+  return `<div class="tbl-wrap" style="margin-top:12px"><table class="bill-items">
+    <thead><tr><th style="width:22%">商品</th><th>库存</th><th>数量</th><th>单价</th><th>折扣%</th><th>折后单价</th><th>折后金额</th><th>赠品</th><th>备注</th><th style="width:44px">操作</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="10" class="empty">点「添加商品」开始</td></tr>'}</tbody></table></div>
+    <div class="bill-total">合计数量 <b id="billTotalQty">${fmt(totalQty)}</b>　折前金额 <b id="billTotal">${money(total)}</b>　优惠后金额 <b id="billAfter" style="color:var(--red)">${money(after)}</b></div>`;
+}
+function renderSaleItems(){ const el=document.getElementById('saleItems'); if(el) el.innerHTML = saleDetailHtml(); }
+function refreshSaleClient(){
+  const p = byPartner(bill.partnerId);
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
+  set('s_contact', p?p.contact||'':'');
+  set('s_phone', p?p.phone||'':'');
+  set('s_ar', p?money(p.receivable||0):'');
+  set('s_pr', p?money(p.prepaid||0):'');
+}
+function addSaleRow(){
+  bill.items.push({goodsId:'', qty:1, price:0, discount:0, gift:false, note:''});
+  renderSaleItems();
+  setTimeout(()=>{ const last=document.querySelector('#saleItems tr:last-child input.goods-cell'); if(last) last.focus(); },0);
+}
+function rowChange(i, f, v){
+  if(f==='gift'){ bill.items[i].gift = !!v; }
+  else if(f==='note'){ bill.items[i].note = v; }
+  else { bill.items[i][f] = parseFloat(v)||0; }
+  updateRow(i);
+}
+function delSaleRow(i){ bill.items.splice(i,1); renderSaleItems(); }
+function saveBill(status){
+  if(!bill.partnerId){ alert('请选择客户'); return; }
+  if(!bill.items || !bill.items.length){ alert('请添加商品明细'); return; }
+  for(const it of bill.items){ if(!it.goodsId){ alert('有商品行还没选商品'); return; } if(it.qty<=0){ alert('商品数量必须大于0'); return; } }
+  const total = bill.items.reduce((s,it)=>s + (it.gift?0: it.qty*it.price*(1-(it.discount||0)/100)),0);
+  const billTotal = total * (1 - (bill.discount||0)/100) + (bill.freight||0); // 应收的金额
+  const ssmoney = bill.ssmoney||0;
+  if(ssmoney > billTotal){ alert('实收金额不能大于优惠后金额'); return; }
+  const rec = { id:DB.id('b'), billNo:bill.billNo, billType:'sale', date:bill.date, deliverydate:bill.deliverydate, paydate:bill.paydate,
+    partnerId:bill.partnerId, warehouseId:bill.whId, accountId:bill.accountId, ssmoney, freight:bill.freight, discount:bill.discount,
+    summary:bill.summary, note:bill.note, sendman:bill.sendman, sendtype:bill.sendtype, operator:bill.operator, dept:bill.dept,
+    status, items:bill.items.map(it=>({...it})), totalAmount:billTotal, createTime:DB.now() };
+  if(status==='done'){
+    for(const it of bill.items){
+      if(it.qty > stockOf(it.goodsId, bill.whId)){ alert('「'+(byId(it.goodsId)?.name||'商品')+'」库存不足，当前库存 '+stockOf(it.goodsId, bill.whId)); return; }
+    }
+    for(const it of bill.items) changeStock(it.goodsId, bill.whId, -it.qty);
+    changeReceivable(bill.partnerId, billTotal - ssmoney); // 赊账部分记应收
+    if(ssmoney>0 && bill.accountId) changeAccount(bill.accountId, ssmoney); // 现结部分入账
+  }
+  DB.set('jx_bills', DB.get('jx_bills').concat([rec]));
+  bill = null; alert(status==='done' ? '开单成功' : '草稿已保存');
+  renderPage();
+}
+
+/* ============ 草稿单据 / 历史单据 ============ */
+function billTypeName(t){ return t==='sale'?'销售':t==='purchase'?'采购':t; }
+function billListPage(status){
+  const isDraft = status==='draft';
+  const title = isDraft?'草稿单据':'历史单据';
+  const bs = DB.get('jx_bills').filter(b=>b.status===status).sort((a,b)=>b.createTime<a.createTime?-1:1);
+  if(!bs.length) return page_head(title,'') + `<div class="empty">暂无${title}</div>`;
+  const rows = bs.map(b=>`<tr>
+    <td><span class="badge ${b.billType==='sale'?'blue':'green'}">${billTypeName(b.billType)}</span></td>
+    <td>${esc(b.billNo)}</td><td>${esc(b.date)}</td><td>${esc(byPartner(b.partnerId)?.name||'')}</td>
+    <td>${esc(byWh(b.warehouseId)?.name||'')}</td><td class="num">${fmt(b.totalAmount)}</td>
+    <td>${esc(b.operator)}</td>
+    <td><span class="link" onclick="viewBill('${b.id}')">查看</span> ${isDraft?`<span class="link del" onclick="delBill('${b.id}')">删除</span>`:''}</td>
+  </tr>`).join('');
+  return page_head(title,'') +
+  `<div class="tbl-wrap"><table><thead><tr><th>类型</th><th>单号</th><th>日期</th><th>往来单位</th><th>仓库</th><th>金额</th><th>经手人</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function draftListPage(){ return billListPage('draft'); }
+function historyListPage(){ return billListPage('done'); }
+function viewBill(id){
+  const b = DB.get('jx_bills').find(x=>x.id===id); if(!b) return;
+  const rows = b.items.map(it=>`<tr><td>${esc(byId(it.goodsId)?.name||'')}</td><td class="num">${fmt(it.qty)}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(it.qty*it.price)}</td></tr>`).join('');
+  openDialog(`<div class="dialog-head"><span class="t">单据 ${esc(b.billNo)}</span><span class="x" onclick="closeDialog()">×</span></div>
+    <div class="dialog-body">
+      <div class="grid3">
+        <div class="field"><label>${b.billType==='sale'?'客户':'供应商'}</label><input value="${esc(byPartner(b.partnerId)?.name||'')}" disabled></div>
+        <div class="field"><label>仓库</label><input value="${esc(byWh(b.warehouseId)?.name||'')}" disabled></div>
+        <div class="field"><label>日期</label><input value="${esc(b.date)}" disabled></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>商品</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="bill-total">合计：<b>${money(b.totalAmount)}</b></div>
+      <div class="field"><label>备注</label><input value="${esc(b.note)}" disabled></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" onclick="closeDialog()">关闭</button></div>`, true);
+}
+function delBill(id){
+  const b = DB.get('jx_bills').find(x=>x.id===id);
+  if(!b){ return; }
+  if(b.status==='done'){ alert('已审核的单据不能删除（避免账目错乱），如需冲销请做退货单'); return; }
+  if(!confirm('确定删除该草稿单据？')) return;
+  DB.set('jx_bills', DB.get('jx_bills').filter(x=>x.id!==id)); renderPage();
+}
+
+/* ============ 销售报表 ============ */
+function saleReportPage(){
+  const bs = DB.get('jx_bills').filter(b=>b.billType==='sale' && b.status==='done').sort((a,b)=>a.date<b.date?1:-1);
+  if(!bs.length) return page_head('销售报表','') + '<div class="empty">暂无已审核的销售单据</div>';
+  let rows='', totalSale=0, totalCost=0;
+  bs.forEach(b=>{
+    b.items.forEach(it=>{
+      const g = byId(it.goodsId)||{};
+      const amt = it.qty*it.price, cost = it.qty*(g.purchasePrice||0);
+      totalSale+=amt; totalCost+=cost;
+      rows += `<tr><td>${esc(b.date)}</td><td>${esc(b.billNo)}</td><td>${esc(byPartner(b.partnerId)?.name||'')}</td><td>${esc(g.name||'')}</td>
+        <td class="num">${fmt(it.qty)}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(amt)}</td><td class="num">${fmt(cost)}</td><td class="num">${fmt(amt-cost)}</td></tr>`;
+    });
+  });
+  return page_head('销售报表','') +
+  `<div class="stats">
+    <div class="stat"><div class="v">${fmt(totalSale)}</div><div class="l">销售金额</div></div>
+    <div class="stat"><div class="v">${fmt(totalCost)}</div><div class="l">成本</div></div>
+    <div class="stat"><div class="v" style="color:var(--green)">${fmt(totalSale-totalCost)}</div><div class="l">毛利</div></div>
+  </div>
+  <div class="tbl-wrap"><table><thead><tr><th>日期</th><th>单号</th><th>客户</th><th>商品</th><th>数量</th><th>单价</th><th>金额</th><th>成本</th><th>毛利</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 收款单 ============ */
+function receivePage(){
+  const ps = DB.get('jx_partners').filter(p=>p.type!==1);
+  const accs = DB.get('jx_accounts');
+  const recs = DB.get('jx_payments').filter(x=>x.type==='receive').sort((a,b)=>b.createTime<a.createTime?-1:1).slice(0,20);
+  const listRows = recs.length ? recs.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(byPartner(r.partnerId)?.name||'')}</td><td>${esc(byAcc(r.accountId))}</td><td class="num">${fmt(r.amount)}</td><td>${esc(r.note)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">暂无收款记录</td></tr>';
+  return page_head('收款单','') +
+  `<div class="card"><h3>登记收款</h3>
+    <div class="grid3">
+      <div class="field"><label>客户 *</label><select id="r_pid" onchange="showReceivable()">${partnerOptions('', [0,2])}</select></div>
+      <div class="field"><label>当前应收</label><input id="r_ar" value="¥0.00" disabled></div>
+      <div class="field"><label>收款金额 *</label><input id="r_amt" type="number" step="0.01"></div>
+      <div class="field"><label>收款账户</label><select id="r_acc">${accs.map(a=>`<option value="${a.id}">${esc(a.name)}（余额${fmt(a.balance||0)}）</option>`).join('')}</select></div>
+      <div class="field"><label>日期</label><input id="r_date" type="date" value="${DB.today()}"></div>
+      <div class="field"><label>备注</label><input id="r_note"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn primary" onclick="saveReceive()">保存收款</button></div>
+  </div>
+  <div class="card"><h3>最近收款记录</h3><div class="tbl-wrap"><table><thead><tr><th>日期</th><th>客户</th><th>账户</th><th>金额</th><th>备注</th></tr></thead><tbody>${listRows}</tbody></table></div></div>`;
+}
+function byAcc(id){ return (DB.get('jx_accounts')||[]).find(a=>a.id===id); }
+function showReceivable(){
+  const p = byPartner(document.getElementById('r_pid').value);
+  document.getElementById('r_ar').value = money(p ? (p.receivable||0) : 0);
+}
+function saveReceive(){
+  const pid=document.getElementById('r_pid').value, amt=parseFloat(document.getElementById('r_amt').value), accId=document.getElementById('r_acc').value;
+  if(!pid){ alert('请选择客户'); return; }
+  if(!amt || amt<=0){ alert('请填写正确的收款金额'); return; }
+  changeReceivable(pid, -amt);
+  changeAccount(accId, amt);
+  const list = DB.get('jx_payments');
+  list.push({id:DB.id('pmt'), type:'receive', partnerId:pid, accountId:accId, amount:amt,
+    date:document.getElementById('r_date').value, note:document.getElementById('r_note').value.trim(), createTime:DB.now()});
+  DB.set('jx_payments', list);
+  alert('收款登记成功'); renderPage();
+}
+
+/* ============ 采购入库单 ============ */
+let purBill = null;
+function purBillPage(){
+  const gs = DB.get('jx_goods'), ps = DB.get('jx_partners').filter(p=>p.type!==0), ws = DB.get('jx_warehouses');
+  if(!gs.length || !ps.length || !ws.length){
+    let hint=[];
+    if(!gs.length) hint.push('商品资料');
+    if(!ps.length) hint.push('供应商（往来单位里类型选供应商）');
+    if(!ws.length) hint.push('仓库');
+    return page_head('采购入库单','') + `<div class="empty">请先在「基础资料」里添加：${hint.join('、')}</div>`;
+  }
+  if(!purBill){ purBill = {billNo:genBillNo('purchase'), date:DB.today(), partnerId:'', whId:ws[0].id, operator:'', note:'', items:[{goodsId:'', qty:1, price:0, discount:0, gift:false, note:''}]}; }
+  return page_head('采购入库单','') +
+  `<div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 150px);overflow:hidden">
+    <div style="display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:150px"><label>单号</label><input value="${esc(purBill.billNo)}" disabled></div>
+      <div class="field" style="flex:1;min-width:150px"><label>日期</label><input type="date" value="${purBill.date}" onchange="purBill.date=this.value"></div>
+      <div class="field" style="flex:2;min-width:200px"><label>供应商 *</label><select onchange="purBill.partnerId=this.value">${partnerOptions(purBill.partnerId, [1,2])}</select></div>
+      <div class="field"><button class="btn" id="toggleDetailBtn" onclick="toggleDetailFields()">展开详情 ▾</button></div>
+    </div>
+    <div id="detailFields" style="display:none">
+      <div class="grid3" style="grid-template-columns:repeat(4,1fr);gap:0 16px;margin-top:6px">
+        <div class="field"><label>仓库</label><select onchange="purBill.whId=this.value">${whOptions(purBill.whId)}</select></div>
+        <div class="field"><label>备注</label><input value="${esc(purBill.note)}" onchange="purBill.note=this.value"></div>
+      </div>
+    </div>
+    <div style="flex:1;overflow:auto;min-height:0;margin-top:8px"><div id="purItems">${purDetailHtml()}</div></div>
+    <div style="display:flex;gap:16px;margin-top:12px;align-items:flex-end">
+      <div class="field" style="flex:1;max-width:180px"><label>经手人</label><input value="${esc(purBill.operator)}" onchange="purBill.operator=this.value"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="printBill()">打印</button>
+      <button class="btn" onclick="addPurRow()">+ 添加商品</button>
+      <button class="btn" onclick="savePurBill('draft')">保存草稿</button>
+      <button class="btn primary" onclick="savePurBill('done')">审核入库</button>
+    </div>
+  </div>`;
+}
+function purDetailHtml(){
+  const rows = (purBill.items||[]).map((it,i)=>{
+    const g = byId(it.goodsId);
+    const stock = stockOf(it.goodsId, purBill.whId);
+    return `<tr data-row="${i}">
+      <td><input class="goods-cell" data-i="${i}" value="${esc(g?g.name:'')}" placeholder="名称/编码/型号/条码" autocomplete="off" oninput="goodsSearch(${i},this)" onfocus="goodsSearch(${i},this)" onkeydown="goodsCellKeydown(event,${i},this)" onblur="setTimeout(hideGoodsDropdown,150)"></td>
+      <td class="num muted">${stock}</td>
+      <td><input type="number" min="0" step="1" data-f="qty" value="${it.qty}" oninput="purRowChange(${i},'qty',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><input type="number" min="0" step="0.01" data-f="price" value="${it.price}" oninput="purRowChange(${i},'price',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><input type="number" min="0" max="100" step="0.1" data-f="discount" value="${it.discount||0}" oninput="purRowChange(${i},'discount',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td class="num" id="up-${i}">${fmt(rowUnitPrice(it))}</td>
+      <td class="num" id="amt-${i}">${fmt(rowAmount(it))}</td>
+      <td style="text-align:center"><input type="checkbox" ${it.gift?'checked':''} onchange="purRowChange(${i},'gift',this.checked)"></td>
+      <td><input type="text" data-f="note" value="${esc(it.note||'')}" placeholder="备注" oninput="purRowChange(${i},'note',this.value)" onkeydown="cellKeydown(event,this)"></td>
+      <td><button class="btn sm danger" onclick="delPurRow(${i})">删</button></td>
+    </tr>`;
+  }).join('');
+  const total = (purBill.items||[]).reduce((s,it)=>s+rowAmount(it),0);
+  const totalQty = (purBill.items||[]).reduce((s,it)=>s+it.qty,0);
+  return `<div class="tbl-wrap" style="margin-top:12px"><table class="bill-items">
+    <thead><tr><th style="width:22%">商品</th><th>库存</th><th>数量</th><th>进价</th><th>折扣%</th><th>折后单价</th><th>折后金额</th><th>赠品</th><th>备注</th><th style="width:44px">操作</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="10" class="empty">点「添加商品」开始</td></tr>'}</tbody></table></div>
+    <div class="bill-total">合计数量 <b id="billTotalQty">${fmt(totalQty)}</b>　合计金额 <b id="billAfter" style="color:var(--red)">${money(total)}</b></div>`;
+}
+function renderPurItems(){ document.getElementById('purItems').innerHTML = purDetailHtml(); }
+function addPurRow(){
+  purBill.items.push({goodsId:'', qty:1, price:0, discount:0, gift:false, note:''});
+  renderPurItems();
+  setTimeout(()=>{ const last=document.querySelector('#purItems tr:last-child input.goods-cell'); if(last) last.focus(); },0);
+}
+function purRowChange(i, f, v){
+  if(f==='gift'){ purBill.items[i].gift = !!v; }
+  else if(f==='note'){ purBill.items[i].note = v; }
+  else { purBill.items[i][f] = parseFloat(v)||0; }
+  updateRow(i);
+}
+function delPurRow(i){ purBill.items.splice(i,1); renderPurItems(); }
+function savePurBill(status){
+  if(!purBill.partnerId){ alert('请选择供应商'); return; }
+  if(!purBill.items || !purBill.items.length){ alert('请添加商品明细'); return; }
+  for(const it of purBill.items){ if(!it.goodsId){ alert('有商品行还没选商品'); return; } if(it.qty<=0){ alert('商品数量必须大于0'); return; } }
+  const total = purBill.items.reduce((s,it)=>s + (it.gift?0: it.qty*it.price*(1-(it.discount||0)/100)),0);
+  const rec = { id:DB.id('b'), billNo:purBill.billNo, billType:'purchase', date:purBill.date, partnerId:purBill.partnerId,
+    warehouseId:purBill.whId, operator:purBill.operator, note:purBill.note, status, items:purBill.items.map(it=>({...it})), totalAmount:total, createTime:DB.now() };
+  if(status==='done'){
+    for(const it of purBill.items) changeStock(it.goodsId, purBill.whId, it.qty);
+    changePayable(purBill.partnerId, total);
+  }
+  DB.set('jx_bills', DB.get('jx_bills').concat([rec]));
+  purBill = null; alert(status==='done' ? '入库成功' : '草稿已保存');
+  renderPage();
+}
+
+/* ============ 采购报表 ============ */
+function purReportPage(){
+  const bs = DB.get('jx_bills').filter(b=>b.billType==='purchase' && b.status==='done').sort((a,b)=>a.date<b.date?1:-1);
+  if(!bs.length) return page_head('采购报表','') + '<div class="empty">暂无已审核的采购单据</div>';
+  let rows='', total=0;
+  bs.forEach(b=>{
+    b.items.forEach(it=>{
+      const g = byId(it.goodsId)||{};
+      const amt = it.qty*it.price; total+=amt;
+      rows += `<tr><td>${esc(b.date)}</td><td>${esc(b.billNo)}</td><td>${esc(byPartner(b.partnerId)?.name||'')}</td><td>${esc(g.name||'')}</td>
+        <td class="num">${fmt(it.qty)}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(amt)}</td></tr>`;
+    });
+  });
+  return page_head('采购报表','') +
+  `<div class="stats"><div class="stat"><div class="v">${fmt(total)}</div><div class="l">采购金额</div></div>
+    <div class="stat"><div class="v">${bs.length}</div><div class="l">单据数</div></div></div>
+  <div class="tbl-wrap"><table><thead><tr><th>日期</th><th>单号</th><th>供应商</th><th>商品</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 付款单 ============ */
+function payPage(){
+  const ps = DB.get('jx_partners').filter(p=>p.type!==0);
+  const accs = DB.get('jx_accounts');
+  const recs = DB.get('jx_payments').filter(x=>x.type==='pay').sort((a,b)=>b.createTime<a.createTime?-1:1).slice(0,20);
+  const listRows = recs.length ? recs.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(byPartner(r.partnerId)?.name||'')}</td><td>${esc(byAcc(r.accountId))}</td><td class="num">${fmt(r.amount)}</td><td>${esc(r.note)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">暂无付款记录</td></tr>';
+  return page_head('付款单','') +
+  `<div class="card"><h3>登记付款</h3>
+    <div class="grid3">
+      <div class="field"><label>供应商 *</label><select id="p_pid" onchange="showPayable()">${partnerOptions('', [1,2])}</select></div>
+      <div class="field"><label>当前应付</label><input id="p_ap" value="¥0.00" disabled></div>
+      <div class="field"><label>付款金额 *</label><input id="p_amt" type="number" step="0.01"></div>
+      <div class="field"><label>付款账户</label><select id="p_acc">${accs.map(a=>`<option value="${a.id}">${esc(a.name)}（余额${fmt(a.balance||0)}）</option>`).join('')}</select></div>
+      <div class="field"><label>日期</label><input id="p_date" type="date" value="${DB.today()}"></div>
+      <div class="field"><label>备注</label><input id="p_note"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn primary" onclick="savePay()">保存付款</button></div>
+  </div>
+  <div class="card"><h3>最近付款记录</h3><div class="tbl-wrap"><table><thead><tr><th>日期</th><th>供应商</th><th>账户</th><th>金额</th><th>备注</th></tr></thead><tbody>${listRows}</tbody></table></div></div>`;
+}
+function showPayable(){
+  const p = byPartner(document.getElementById('p_pid').value);
+  document.getElementById('p_ap').value = money(p ? (p.payable||0) : 0);
+}
+function savePay(){
+  const pid=document.getElementById('p_pid').value, amt=parseFloat(document.getElementById('p_amt').value), accId=document.getElementById('p_acc').value;
+  if(!pid){ alert('请选择供应商'); return; }
+  if(!amt || amt<=0){ alert('请填写正确的付款金额'); return; }
+  const acc = byAcc(accId);
+  if(amt > (acc?.balance||0)){ alert('账户余额不足，当前余额 '+fmt(acc?.balance||0)); return; }
+  changePayable(pid, -amt);
+  changeAccount(accId, -amt);
+  const list = DB.get('jx_payments');
+  list.push({id:DB.id('pmt'), type:'pay', partnerId:pid, accountId:accId, amount:amt,
+    date:document.getElementById('p_date').value, note:document.getElementById('p_note').value.trim(), createTime:DB.now()});
+  DB.set('jx_payments', list);
+  alert('付款登记成功'); renderPage();
+}
+
+/* ============ 库存查询 ============ */
+function stockQueryPage(){
+  const gs = DB.get('jx_goods'), ws = DB.get('jx_warehouses');
+  if(!gs.length) return page_head('库存查询','') + '<div class="empty">暂无商品</div>';
+  let rows='', kinds=0, totalQty=0, totalValue=0, hasStock=0;
+  gs.forEach(g=>{
+    const tq = totalStock(g.id);
+    const tv = tq*(g.salePrice||0);
+    totalQty += tq; totalValue += tv;
+    if(tq>0) hasStock++;
+    const parts = ws.map(w=>{
+      const q=stockOf(g.id, w.id);
+      if(q>0) return `${esc(w.name)}:${fmt(q)}`;
+      return null;
+    }).filter(Boolean).join('　');
+    rows += `<tr>
+      <td>${esc(g.code)}</td><td>${esc(g.name)}</td><td>${esc(g.spec)}</td><td>${esc(g.unit)}</td>
+      <td class="num ${tq>0?'':'muted'}">${fmt(tq)}</td>
+      <td class="num">${fmt(g.salePrice)}</td>
+      <td class="num">${fmt(tv)}</td>
+      <td class="muted">${parts||'-'}</td>
+    </tr>`;
+  });
+  return page_head('库存查询','') + searchBar('stockSearchInput','搜索商品：编码／名称／规格','stockTable') +
+  `<div class="stats">
+    <div class="stat"><div class="v">${gs.length}</div><div class="l">商品种类</div></div>
+    <div class="stat"><div class="v">${hasStock}</div><div class="l">有库存商品</div></div>
+    <div class="stat"><div class="v">${fmt(totalQty)}</div><div class="l">库存总量</div></div>
+    <div class="stat"><div class="v">${fmt(totalValue)}</div><div class="l">库存总值（按售价）</div></div>
+  </div>
+  <div class="tbl-wrap"><table id="stockTable"><thead><tr><th>编码</th><th>名称</th><th>规格</th><th>单位</th><th>总库存</th><th>售价</th><th>库存金额</th><th>分仓库</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 商品调价 ============ */
+function priceAdjustPage(){
+  const gs = DB.get('jx_goods');
+  const adjs = DB.get('jx_adjusts').sort((a,b)=>b.createTime<a.createTime?-1:1).slice(0,30);
+  const adjRows = adjs.length ? adjs.map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(byId(a.goodsId)?.name||'')}</td><td class="num">${fmt(a.oldPrice)}</td><td class="num">${fmt(a.newPrice)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">暂无调价记录</td></tr>';
+  return page_head('商品调价','') +
+  `<div class="card"><h3>调整售价</h3>
+    <div class="grid3">
+      <div class="field"><label>商品 *</label><select id="a_gid" onchange="showCurPrice()">${gs.map(g=>`<option value="${g.id}">${esc(g.code)} ${esc(g.name)}（当前售价 ${fmt(g.salePrice||0)}）</option>`).join('')}</select></div>
+      <div class="field"><label>新售价 *</label><input id="a_price" type="number" step="0.01"></div>
+      <div class="field"><label>日期</label><input id="a_date" type="date" value="${DB.today()}"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn primary" onclick="saveAdjust()">保存调价</button></div>
+  </div>
+  <div class="card"><h3>最近调价记录</h3><div class="tbl-wrap"><table><thead><tr><th>日期</th><th>商品</th><th>原售价</th><th>新售价</th></tr></thead><tbody>${adjRows}</tbody></table></div></div>`;
+}
+function showCurPrice(){
+  const g = byId(document.getElementById('a_gid').value);
+  if(g) document.getElementById('a_price').value = g.salePrice||0;
+}
+function saveAdjust(){
+  const gid=document.getElementById('a_gid').value, np=parseFloat(document.getElementById('a_price').value);
+  const g = byId(gid);
+  if(!g){ alert('请选择商品'); return; }
+  if(isNaN(np) || np<0){ alert('请填写正确的新售价'); return; }
+  const old = g.salePrice||0;
+  const list = DB.get('jx_goods'); const i=list.findIndex(x=>x.id===gid);
+  if(i>=0){ list[i].salePrice=np; DB.set('jx_goods', list); }
+  DB.set('jx_adjusts', DB.get('jx_adjusts').concat([{id:DB.id('a'), goodsId:gid, oldPrice:old, newPrice:np, date:document.getElementById('a_date').value, createTime:DB.now()}]));
+  alert('调价成功'); renderPage();
+}
+
+/* ============ 现金账户 ============ */
+function accountForm(a){
+  a = a || {};
+  openDialog(`<div class="dialog-head"><span class="t">${a.id?'编辑':'新增'}账户</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div class="field"><label>账户名称 *</label><input id="f_name" value="${esc(a.name)}"></div>
+    <div class="field"><label>期初余额</label><input id="f_initial" type="number" step="0.01" value="${a.initial||0}"></div>
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">取消</button><button class="btn primary" onclick="saveAccount('${a.id||''}')">保存</button></div>`);
+}
+function saveAccount(id){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){ alert('请填写账户名称'); return; }
+  let list=DB.get('jx_accounts');
+  const initial=parseFloat(document.getElementById('f_initial').value)||0;
+  if(id){ const i=list.findIndex(a=>a.id===id); if(i>=0){ list[i]={...list[i], name, initial, balance:(list[i].balance||0)-(list[i].initial||0)+initial}; } }
+  else list.push({id:DB.id('acc'), name, initial, balance:initial});
+  DB.set('jx_accounts', list); closeDialog(); renderPage();
+}
+function delAccount(id){
+  if(!confirm('确定删除该账户？')) return;
+  DB.set('jx_accounts', DB.get('jx_accounts').filter(a=>a.id!==id)); renderPage();
+}
+function accountsPage(){
+  const accs = DB.get('jx_accounts');
+  const total = accs.reduce((s,a)=>s+(a.balance||0),0);
+  const rows = accs.length ? accs.map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${fmt(a.balance||0)}</td><td class="num">${fmt(a.initial||0)}</td>
+    <td><span class="link" onclick="accountForm(${JSON.stringify(a).replace(/"/g,'&quot;')})">编辑</span> <span class="link del" onclick="delAccount('${a.id}')">删除</span></td></tr>`).join('') : '<tr><td colspan="4" class="empty">暂无账户</td></tr>';
+  return page_head('现金账户','新增账户','accountForm()') +
+  `<div class="stats"><div class="stat"><div class="v">${fmt(total)}</div><div class="l">账户总余额</div></div>
+    <div class="stat"><div class="v">${accs.length}</div><div class="l">账户数量</div></div></div>
+  <div class="tbl-wrap"><table><thead><tr><th>账户名称</th><th>当前余额</th><th>期初余额</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 应收应付 ============ */
+function arapPage(){
+  const ps = DB.get('jx_partners');
+  const types=['客户','供应商','客户/供应商'];
+  const ar = ps.reduce((s,p)=>s+(p.receivable||0),0);
+  const ap = ps.reduce((s,p)=>s+(p.payable||0),0);
+  const pp = ps.reduce((s,p)=>s+(p.prepaid||0),0);
+  const rows = ps.length ? ps.map(p=>`<tr>
+    <td>${esc(p.name)}</td><td><span class="badge ${p.type===0?'blue':p.type===1?'green':'gray'}">${types[p.type]||''}</span></td>
+    <td class="num">${fmt(p.receivable||0)}</td><td class="num">${fmt(p.payable||0)}</td><td class="num">${fmt(p.prepaid||0)}</td>
+    <td class="num ${(p.receivable||0)-(p.payable||0)>0?'':'muted'}">${fmt((p.receivable||0)-(p.payable||0))}</td>
+  </tr>`).join('') : '<tr><td colspan="6" class="empty">暂无往来单位</td></tr>';
+  return page_head('应收应付','') +
+  `<div class="stats">
+    <div class="stat"><div class="v" style="color:var(--orange)">${fmt(ar)}</div><div class="l">应收合计（别人欠我）</div></div>
+    <div class="stat"><div class="v" style="color:var(--red)">${fmt(ap)}</div><div class="l">应付合计（我欠别人）</div></div>
+    <div class="stat"><div class="v" style="color:var(--blue)">${fmt(pp)}</div><div class="l">预存合计</div></div>
+  </div>
+  <div class="tbl-wrap"><table><thead><tr><th>往来单位</th><th>类型</th><th>应收</th><th>应付</th><th>预存</th><th>净额</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 页面注册 ============ */
+const PAGES = {
+  goods(){ return page_head('商品资料','新增商品','goodsForm()','导入','goodsImport()','导出','exportGoods()') + searchBar('goodsSearchInput','搜索商品：编码／名称／规格／条码','goodsTable') + goodsTable(); },
+  partners(){ return page_head('往来单位','新增单位','partnerForm()','导入','partnerImport()','导出','exportPartners()') + searchBar('partnerSearchInput','搜索：名称／编码／分类／电话','partnerTable') + partnerTable(); },
+  warehouses(){ return page_head('仓库资料','新增仓库','whForm()') + whTable(); },
+  saleBill(){ return saleBillPage(); },
+  draftList(){ return draftListPage(); },
+  historyList(){ return historyListPage(); },
+  saleReport(){ return saleReportPage(); },
+  receive(){ return receivePage(); },
+  purBill(){ return purBillPage(); },
+  purReport(){ return purReportPage(); },
+  pay(){ return payPage(); },
+  stockQuery(){ return stockQueryPage(); },
+  priceAdjust(){ return priceAdjustPage(); },
+  accounts(){ return accountsPage(); },
+  arap(){ return arapPage(); },
+};
+
+function page_head(title, btnText, onclick, importText, importOnclick, exportText, exportOnclick){
+  const b1 = btnText?`<button class="btn primary" onclick="${onclick}">${btnText}</button>`:'';
+  const b2 = importText?`<button class="btn" onclick="${importOnclick}">${importText}</button>`:'';
+  const b3 = exportText?`<button class="btn" onclick="${exportOnclick}">${exportText}</button>`:'';
+  return `<div class="page-head"><div class="page-title">${title}</div>
+    <div class="toolbar">${b1}${b2}${b3}</div></div>`;
+}
+function searchBar(inputId, placeholder, tableId){
+  return `<div style="margin-bottom:12px"><input id="${inputId}" placeholder="${placeholder}" style="width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#fff" oninput="filterTable('${tableId}', this.value)"></div>`;
+}
+function filterTable(tableId, v){
+  const kw = String(v||'').trim().toLowerCase();
+  const table = document.getElementById(tableId);
+  if(!table) return;
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+    tr.style.display = (!kw || tr.textContent.toLowerCase().includes(kw)) ? '' : 'none';
+  });
+}
+function goodsTable(){
+  const gs=DB.get('jx_goods');
+  if(!gs.length) return '<div class="empty">暂无商品，点右上角「新增商品」添加</div>';
+  const rows=gs.map(g=>`<tr>
+    <td>${esc(g.code)}</td><td>${esc(g.name)}</td><td>${esc(g.spec)}</td><td>${esc(g.unit)}</td>
+    <td>${esc(g.category)}</td><td>${esc(g.brand)}</td>
+    <td class="num">${fmt(g.purchasePrice)}</td><td class="num">${fmt(g.salePrice)}</td>
+    <td><span class="link" onclick="goodsForm(${JSON.stringify(g).replace(/"/g,'&quot;')})">编辑</span> <span class="link del" onclick="delGoods('${g.id}')">删除</span></td>
+  </tr>`).join('');
+  return `<div class="tbl-wrap"><table id="goodsTable"><thead><tr><th>编码</th><th>名称</th><th>规格</th><th>单位</th><th>分类</th><th>品牌</th><th>进价</th><th>售价</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function partnerTable(){
+  const ps=DB.get('jx_partners');
+  const types=['客户','供应商','客户/供应商'];
+  if(!ps.length) return '<div class="empty">暂无往来单位，点右上角「新增单位」添加</div>';
+  const rows=ps.map(p=>`<tr>
+    <td>${esc(p.code)}</td><td>${esc(p.name)}</td><td><span class="badge ${p.type===0?'blue':p.type===1?'green':'gray'}">${types[p.type]||''}</span></td>
+    <td>${esc(categoryName(p.categoryId))}</td>
+    <td>${esc(p.contact)}</td><td>${esc(p.phone)}</td>
+    <td class="num">${fmt(p.receivable||0)}</td><td class="num">${fmt(p.payable||0)}</td><td class="num">${fmt(p.prepaid||0)}</td>
+    <td><span class="link" onclick="partnerForm(${JSON.stringify(p).replace(/"/g,'&quot;')})">编辑</span> <span class="link del" onclick="delPartner('${p.id}')">删除</span></td>
+  </tr>`).join('');
+  return `<div class="tbl-wrap"><table id="partnerTable"><thead><tr><th>编码</th><th>名称</th><th>类型</th><th>分类</th><th>联系人</th><th>电话</th><th>应收</th><th>应付</th><th>预存</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function whTable(){
+  const ws=DB.get('jx_warehouses');
+  if(!ws.length) return '<div class="empty">暂无仓库</div>';
+  const rows=ws.map(w=>`<tr><td>${esc(w.name)}</td><td>${esc(w.note)}</td>
+    <td><span class="link" onclick="whForm(${JSON.stringify(w).replace(/"/g,'&quot;')})">编辑</span> <span class="link del" onclick="delWh('${w.id}')">删除</span></td></tr>`).join('');
+  return `<div class="tbl-wrap"><table><thead><tr><th>仓库名称</th><th>备注</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ============ 资料导入导出 ============ */
+const GOODS_COLS = ['编码','名称','规格','单位','分类','品牌','条码','进价','售价'];
+const PARTNER_COLS = ['编码','名称','类型','联系人','电话','地址'];
+let _impProcess = null;
+
+function parseType(s){
+  s = String(s==null?'':s).trim();
+  if(s==='0'||s==='客户') return 0;
+  if(s==='1'||s==='供应商') return 1;
+  return 2;
+}
+function importFileDialog(title, templateFn, processFn){
+  _impProcess = processFn;
+  openDialog(`<div class="dialog-head"><span class="t">${title}</span><span class="x" onclick="closeDialog()">×</span></div>
+  <div class="dialog-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="muted" style="font-size:13px">第 1 步：先下载模板，照着填好数据</div>
+      <button class="btn" id="tplBtn">下载模板</button>
+    </div>
+    <div id="dropzone" style="border:2px dashed #c8ccd4;border-radius:8px;padding:42px 16px;text-align:center;cursor:pointer;transition:all .2s">
+      <div style="font-size:15px;margin-bottom:8px">第 2 步：把填好的表格拖到这里</div>
+      <div class="muted" style="font-size:12px">支持 .xlsx / .xls / .csv（也可以点击这里选择文件）</div>
+      <input type="file" id="imp_file" accept=".xlsx,.xls,.csv" style="display:none" onchange="impFilePick(this.files[0])">
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:10px">表头那一行会自动忽略；编码重复的会自动跳过。</div>
+  </div>
+  <div class="dialog-foot"><button class="btn" onclick="closeDialog()">关闭</button></div>`);
+  const tpl = document.getElementById('tplBtn');
+  if(tpl) tpl.onclick = templateFn;
+  const dz = document.getElementById('dropzone');
+  if(dz){
+    dz.onclick = ()=>document.getElementById('imp_file').click();
+    dz.ondragover = e=>{ e.preventDefault(); dz.style.borderColor='var(--blue)'; dz.style.background='#eef4ff'; };
+    dz.ondragleave = e=>{ dz.style.borderColor='#c8ccd4'; dz.style.background=''; };
+    dz.ondrop = e=>{ e.preventDefault(); dz.style.borderColor='#c8ccd4'; dz.style.background=''; const f=e.dataTransfer.files[0]; if(f) impFilePick(f); };
+  }
+}
+function impFilePick(file){
+  if(!file) return;
+  if(typeof XLSX === 'undefined'){ alert('Excel 解析组件没加载上（可能没联网）。请联网后刷新重试，或把表格另存为 .csv 再导入'); return; }
+  const reader = new FileReader();
+  reader.onload = e=>{
+    let rows;
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+    }catch(err){
+      alert('读取表格失败：'+err.message); return;
+    }
+    if(_impProcess) _impProcess(rows);
+  };
+  reader.readAsArrayBuffer(file);
+}
+function rowsToData(rows){
+  const start = (rows.length && rows[0] && rows[0].some(c=>/编码|名称/.test(String(c)))) ? 1 : 0;
+  const out = [];
+  for(let i=start;i<rows.length;i++){
+    const r = rows[i];
+    if(!r || !r.length) continue;
+    if(r.every(c=>String(c).trim()==='')) continue;
+    out.push(r);
+  }
+  return out;
+}
+function importGoods(rows){
+  const data = rowsToData(rows);
+  const list = DB.get('jx_goods');
+  const codes = new Set(list.map(g=>g.code).filter(Boolean));
+  let added=0, skip=0;
+  data.forEach(r=>{
+    const code=String(r[0]||'').trim(), name=String(r[1]||'').trim();
+    if(!name){ skip++; return; }
+    if(code && codes.has(code)){ skip++; return; }
+    list.push({id:DB.id('g'), code, name, spec:String(r[2]||'').trim(), unit:String(r[3]||'').trim()||'个',
+      category:String(r[4]||'').trim(), brand:String(r[5]||'').trim(), barcode:String(r[6]||'').trim(),
+      purchasePrice:parseFloat(r[7])||0, salePrice:parseFloat(r[8])||0});
+    if(code) codes.add(code);
+    added++;
+  });
+  DB.set('jx_goods', list);
+  return {added, skip};
+}
+function importPartners(rows){
+  const data = rowsToData(rows);
+  const list = DB.get('jx_partners');
+  const codes = new Set(list.map(p=>p.code).filter(Boolean));
+  let added=0, skip=0;
+  data.forEach(r=>{
+    const code=String(r[0]||'').trim(), name=String(r[1]||'').trim();
+    if(!name){ skip++; return; }
+    if(code && codes.has(code)){ skip++; return; }
+    list.push({id:DB.id('p'), code, name, type:parseType(r[2]), contact:String(r[3]||'').trim(),
+      phone:String(r[4]||'').trim(), address:String(r[5]||'').trim(), prepaid:0, receivable:0, payable:0});
+    if(code) codes.add(code);
+    added++;
+  });
+  DB.set('jx_partners', list);
+  return {added, skip};
+}
+function writeXlsx(cols, data, sheetName, fname){
+  const ws = XLSX.utils.aoa_to_sheet([cols, ...data]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, fname);
+}
+function downloadGoodsTemplate(){
+  if(typeof XLSX === 'undefined'){ alert('Excel 组件没加载上，请联网后刷新重试'); return; }
+  writeXlsx(GOODS_COLS, [['001','示例商品','规格','个','分类','品牌','','5','10']], '模板', '商品导入模板.xlsx');
+}
+function downloadPartnerTemplate(){
+  if(typeof XLSX === 'undefined'){ alert('Excel 组件没加载上，请联网后刷新重试'); return; }
+  writeXlsx(PARTNER_COLS, [['K001','示例客户','客户','张三','13800000000','地址']], '模板', '往来单位导入模板.xlsx');
+}
+function exportGoods(){
+  if(typeof XLSX === 'undefined'){ alert('Excel 组件没加载上，请联网后刷新重试'); return; }
+  const gs = DB.get('jx_goods');
+  const data = gs.map(g=>[g.code,g.name,g.spec,g.unit,g.category,g.brand,g.barcode,g.purchasePrice,g.salePrice]);
+  writeXlsx(GOODS_COLS, data, '商品资料', '商品资料导出.xlsx');
+}
+function exportPartners(){
+  if(typeof XLSX === 'undefined'){ alert('Excel 组件没加载上，请联网后刷新重试'); return; }
+  const types=['客户','供应商','客户/供应商'];
+  const ps = DB.get('jx_partners');
+  const data = ps.map(p=>[p.code,p.name,types[p.type]||'客户/供应商',p.contact,p.phone,p.address]);
+  writeXlsx(PARTNER_COLS, data, '往来单位', '往来单位导出.xlsx');
+}
+function goodsImport(){
+  importFileDialog('导入商品', ()=>downloadGoodsTemplate(), rows=>{
+    const r = importGoods(rows);
+    closeDialog(); alert('导入完成：新增 '+r.added+' 个，跳过 '+r.skip+' 个（无名称或编码重复）'); renderPage();
+  });
+}
+function partnerImport(){
+  importFileDialog('导入往来单位', ()=>downloadPartnerTemplate(), rows=>{
+    const r = importPartners(rows);
+    closeDialog(); alert('导入完成：新增 '+r.added+' 个，跳过 '+r.skip+' 个（无名称或编码重复）'); renderPage();
+  });
+}
+
+/* ============ 启动 ============ */
+seed();
+renderNav();
+renderPage();
+</script>
+</body>
+</html>
